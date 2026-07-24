@@ -7,10 +7,14 @@ void main() {
 `;
 
 export const fragmentSource = `
+// Some GL ES 2 fragment stages (Mali-400, early PowerVR SGX) have no highp.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 
 uniform vec2 u_resolution;
-uniform float u_time;
 uniform vec2 u_lightPos;
 uniform float u_pillX;
 uniform float u_pillWidth;
