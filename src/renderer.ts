@@ -34,7 +34,17 @@ export class LiquidGlassRenderer {
   private appliedDpr: number;
   private dprQuery: MediaQueryList | null = null;
 
-  constructor(canvas: HTMLCanvasElement) {
+  /**
+   * Called after the renderer has thrown away the contents of the canvas and
+   * needs the caller to draw again — a context restore or a DPR change, neither
+   * of which the caller can see. A caller that idles its render loop when
+   * nothing is moving would otherwise leave the overlay blank until the next
+   * unrelated frame.
+   */
+  constructor(
+    canvas: HTMLCanvasElement,
+    private onInvalidate: () => void = () => {},
+  ) {
     const gl = canvas.getContext('webgl', {
       premultipliedAlpha: true,
       alpha: true,
@@ -180,6 +190,7 @@ export class LiquidGlassRenderer {
     }
     this.contextLost = false;
     this.applySize();
+    this.onInvalidate();
   };
 
   // The one place the ratio is read. Everything downstream uses appliedDpr so
@@ -217,6 +228,7 @@ export class LiquidGlassRenderer {
     // Above MAX_DPR the backing store does not move, so skip the reallocation.
     if (this.dpr() === this.appliedDpr) return;
     this.applySize();
+    this.onInvalidate();
   };
 
   private compile(type: number, source: string): WebGLShader {

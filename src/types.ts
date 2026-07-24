@@ -24,8 +24,6 @@ export interface SpringState {
 }
 
 export interface RenderParams {
-  /** Unused by the shader. Kept optional so existing callers still typecheck. */
-  time?: number;
   lightPos: [number, number];
   pillX: number;
   pillWidth: number;

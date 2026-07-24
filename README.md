@@ -44,23 +44,23 @@ function App() {
 
 ### `<LiquidGlassNav>`
 
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `items` | `NavItem[]` | required | Tab items to render |
-| `activeItem` | `string` | required | `id` of the currently active item |
-| `onItemChange` | `(id: string) => void` | required | Called when a tab is selected (tap or drag release) |
-| `activeColor` | `string` | `'rgba(255,255,255,0.95)'` | Color for the active tab's icon and label |
-| `inactiveColor` | `string` | `'rgba(255,255,255,0.5)'` | Color for inactive tabs |
-| `className` | `string` | — | CSS class for the nav container |
-| `style` | `CSSProperties` | — | Style overrides (spread last, can override defaults) |
+| Prop            | Type                   | Default                    | Description                                          |
+| --------------- | ---------------------- | -------------------------- | ---------------------------------------------------- |
+| `items`         | `NavItem[]`            | required                   | Tab items to render                                  |
+| `activeItem`    | `string`               | required                   | `id` of the currently active item                    |
+| `onItemChange`  | `(id: string) => void` | required                   | Called when a tab is selected (tap or drag release)  |
+| `activeColor`   | `string`               | `'rgba(255,255,255,0.95)'` | Color for the active tab's icon and label            |
+| `inactiveColor` | `string`               | `'rgba(255,255,255,0.5)'`  | Color for inactive tabs                              |
+| `className`     | `string`               | —                          | CSS class for the nav container                      |
+| `style`         | `CSSProperties`        | —                          | Style overrides (spread last, can override defaults) |
 
 ### `NavItem`
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | `string` | Unique identifier |
-| `label` | `string` | Display text |
-| `icon` | `ReactNode` | Optional icon element |
+| Field     | Type         | Description                                                 |
+| --------- | ------------ | ----------------------------------------------------------- |
+| `id`      | `string`     | Unique identifier                                           |
+| `label`   | `string`     | Display text                                                |
+| `icon`    | `ReactNode`  | Optional icon element                                       |
 | `onClick` | `() => void` | Optional per-item callback (fires alongside `onItemChange`) |
 
 ## Customization
@@ -114,7 +114,11 @@ export function LiquidGlassTabBar({ state, descriptors, navigation }: BottomTabB
     return {
       id: route.name,
       label: (options.tabBarLabel as string) ?? options.title ?? route.name,
-      icon: options.tabBarIcon?.({ focused: state.index === state.routes.indexOf(route), color: '', size: 22 }),
+      icon: options.tabBarIcon?.({
+        focused: state.index === state.routes.indexOf(route),
+        color: '',
+        size: 22,
+      }),
     };
   });
 
@@ -145,7 +149,7 @@ import { LiquidGlassTabBar } from './components/LiquidGlassTabBar';
 <Tab.Navigator tabBar={(props) => <LiquidGlassTabBar {...props} />}>
   <Tab.Screen name="Home" component={HomeScreen} />
   <Tab.Screen name="Search" component={SearchScreen} />
-</Tab.Navigator>
+</Tab.Navigator>;
 ```
 
 ## Interactions

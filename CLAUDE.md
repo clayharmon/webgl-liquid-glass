@@ -7,6 +7,7 @@ WebGL-powered Apple Liquid Glass navbar component for React. Ships as an npm pac
 ## Architecture
 
 The glass effect is composited from three layers:
+
 1. **CSS `backdrop-filter`** on the nav — real frosted glass blur
 2. **CSS pill element** with brightness/saturation `backdrop-filter` — refraction contrast
 3. **WebGL canvas overlay** — SDF-based edge highlights, specular, chromatic aberration, motion shimmer
