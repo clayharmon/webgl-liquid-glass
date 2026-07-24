@@ -214,48 +214,52 @@ describe('per-call stiffness and damping overrides', () => {
 });
 
 describe('behavior at the 0.064 dt clamp', () => {
-  // updateSpring integrates with semi-implicit Euler, which is only stable
-  // while dt stays under roughly 2/sqrt(stiffness). At the default stiffness
-  // of 340 that ceiling is ~0.056s -- below the 0.064 the caller clamps to.
-  it('diverges at default stiffness (known integrator instability)', () => {
+  // Semi-implicit Euler is only stable while dt stays small relative to the
+  // spring period. One unsplit step of 0.064 at the default stiffness overshoots
+  // a 100px move to 139px and grows from there, reaching NaN in ~90 frames --
+  // which is what a phone sustaining 15fps would feed it. updateSpring splits
+  // long frames to stay stable, so these tests pin that it converges instead.
+  it('converges at the clamp instead of diverging', () => {
     const s = createSpring(0);
     s.target = 100;
 
+    // The old single-step integrator put this at 139.264.
     updateSpring(s, DT_CLAMP);
-    // A single step blows 39% past a 100px move.
-    expect(s.current).toBeCloseTo(139.264, 3);
+    expect(s.current).toBeLessThan(110);
 
-    let previous = Math.abs(s.current - s.target);
-    for (let i = 0; i < 8; i++) {
-      updateSpring(s, DT_CLAMP);
-      const distance = Math.abs(s.current - s.target);
-      expect(distance).toBeGreaterThan(previous);
-      previous = distance;
-    }
-    // Amplitude grows every step instead of decaying.
-    expect(previous).toBeGreaterThan(100);
-    expect(stepUntilSettled(s, DT_CLAMP, 200)).toBeNull();
+    expect(stepUntilSettled(s, DT_CLAMP)).not.toBeNull();
+    expect(s.current).toBe(100);
+    expect(s.velocity).toBe(0);
   });
 
-  it('runs away to a non-finite value under a sustained stall', () => {
+  it('stays finite under a sustained stall', () => {
     const s = createSpring(0);
     s.target = 100;
-    let steps = 0;
-    while (Number.isFinite(s.current) && steps < 5000) {
+    for (let i = 0; i < 5000; i++) {
       updateSpring(s, DT_CLAMP);
-      steps++;
+      if (!Number.isFinite(s.current)) break;
     }
-    expect(Number.isFinite(s.current)).toBe(false);
-    // Once non-finite it never recovers: NaN fails the settle comparison.
-    for (let i = 0; i < 500; i++) updateSpring(s, FRAME_60);
-    expect(Number.isFinite(s.current)).toBe(false);
+    expect(Number.isFinite(s.current)).toBe(true);
+    expect(s.current).toBe(100);
+  });
+
+  it('never overshoots far enough to leave the navbar', () => {
+    // The pill is positioned from this value. A spring that overshoots by more
+    // than the bar's own width would visibly fly off the component.
+    const s = createSpring(0);
+    s.target = 100;
+    let peak = 0;
+    for (let i = 0; i < 200; i++) {
+      updateSpring(s, DT_CLAMP);
+      peak = Math.max(peak, Math.abs(s.current));
+    }
+    expect(peak).toBeLessThan(120);
   });
 
   it('recovers from a short stall once frames return to 60fps', () => {
     const s = createSpring(0);
     s.target = 100;
     for (let i = 0; i < 5; i++) updateSpring(s, DT_CLAMP);
-    expect(Math.abs(s.current - s.target)).toBeGreaterThan(100);
 
     expect(stepUntilSettled(s, FRAME_60)).not.toBeNull();
     expect(s.current).toBe(100);
@@ -270,5 +274,37 @@ describe('behavior at the 0.064 dt clamp', () => {
       s.target = 1;
       expect(stepUntilSettled(s, DT_CLAMP, 1000, stiffness, damping)).not.toBeNull();
     }
+  });
+});
+
+describe('sub-stepping', () => {
+  // MAX_STEP is 1/50, above a 60fps frame, so the common path must still be a
+  // single step -- otherwise the change would have retuned every animation.
+  it('leaves a 60fps frame on the single-step path', () => {
+    const s: SpringState = { current: 0, target: 100, velocity: 0 };
+    updateSpring(s, FRAME_60);
+    // Exactly one unsplit step: v = k * displacement * dt, x = v * dt.
+    const v = (STIFFNESS * 100) / 60;
+    expect(s.velocity).toBeCloseTo(v, 9);
+    expect(s.current).toBeCloseTo(v / 60, 9);
+  });
+
+  it('splits a frame longer than MAX_STEP', () => {
+    const split: SpringState = { current: 0, target: 100, velocity: 0 };
+    updateSpring(split, 0.05);
+    // One step of 0.05 would give v = 340 * 100 * 0.05 = 1700, x = 85.
+    expect(split.current).toBeLessThan(85);
+  });
+
+  it('approaches the same trajectory as the equivalent small steps', () => {
+    const coarse = createSpring(0);
+    const fine = createSpring(0);
+    coarse.target = 100;
+    fine.target = 100;
+
+    updateSpring(coarse, DT_CLAMP);
+    for (let i = 0; i < 4; i++) updateSpring(fine, DT_CLAMP / 4);
+
+    expect(coarse.current).toBeCloseTo(fine.current, 1);
   });
 });
