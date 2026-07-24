@@ -157,7 +157,28 @@ import { LiquidGlassTabBar } from './components/LiquidGlassTabBar';
 - **Click** a tab to switch
 - **Press and hold** the active tab's pill to inflate it into a bubble
 - **Drag** the bubble to another tab and release to switch
-- The bubble has spring-based momentum — it stretches, skews, and wobbles based on drag velocity
+- **Tab** to a tab and press Enter or Space to switch; Left/Right move focus, Home/End jump to the ends
+- The bubble has spring-based momentum. It stretches, skews, and wobbles based on drag velocity
+
+## Accessibility
+
+Tabs are `<button type="button">` inside a labelled `<nav>`. The selected one carries `aria-current="page"`. Focus shows a ring under `:focus-visible` only, with a `forced-colors` fallback that uses the system `Highlight` color.
+
+Under `prefers-reduced-motion: reduce` the pill jumps to its destination instead of springing, the bubble and skew are suppressed, and the specular highlight stops tracking the pointer and the gyroscope. The media query is re-read when it changes, not only at mount.
+
+## Browser support
+
+WebGL is optional. If the context is unavailable the canvas is hidden and the two `backdrop-filter` layers carry the effect on their own; every interaction still works. A lost context (iOS Safari drops them when a tab is backgrounded) is rebuilt and redrawn automatically.
+
+The effect leans on `backdrop-filter`, which Firefox supports from 103. Without it the nav renders as a flat translucent bar.
+
+## Server rendering
+
+The bundle ships a `"use client"` directive, so it can be imported directly from a Next.js App Router server component. Nothing touches `document` during render.
+
+## Idle cost
+
+The render loop stops when the springs and the light have settled and no drag is in progress, and wakes on input, prop changes, resize, WebGL context restore, and device-pixel-ratio changes. On the five-navbar demo page that is 0 `requestAnimationFrame` callbacks per second at rest, against roughly 300 before.
 
 ## How it works
 
